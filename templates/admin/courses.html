@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Manage Courses{% endblock %}
+{% block heading %}Manage Courses{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <span class="text-muted">{{ courses|length }} courses</span>
+  {% if me.role == 'admin' %}<a class="btn btn-brand ms-auto" href="{{ url_for('course_form') }}"><i class="bi bi-plus-lg"></i> New course</a>{% endif %}
+</div>
+<div class="card-x overflow-hidden">
+  <table class="table-x">
+    <thead><tr><th>Course</th><th>Instructor</th><th>Content</th><th>Learners</th><th>Completion</th><th class="text-end">Actions</th></tr></thead>
+    <tbody>
+    {% for c in courses %}{% set pct = ((100 * c.completed / c.learners) if c.learners else 0)|round|int %}
+      <tr>
+        <td><div class="d-flex align-items-center gap-3"><div class="thumb" style="width:72px;height:46px;background-image:url('{{ url_for('static', filename='img/courses/' ~ c.cover) }}')"></div>
+          <div><b>{{ c.title }}</b><div class="small text-muted">{{ c.category }} · {{ c.level }} {% if c.is_mandatory %}· <span class="text-danger fw-600">Mandatory</span>{% endif %}</div></div></div></td>
+        <td class="small">{{ c.instructor }}</td>
+        <td class="small">{{ c.lesson_count }} lessons<br>{{ c.question_count }} questions</td>
+        <td>{{ c.learners }}</td>
+        <td style="min-width:140px"><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ pct }}%"></div></div><span class="small fw-600">{{ pct }}%</span></div></td>
+        <td class="text-end text-nowrap">
+          <button class="btn btn-soft btn-sm" data-bs-toggle="modal" data-bs-target="#assignModal" data-course="{{ c.id }}" data-title="{{ c.title }}"><i class="bi bi-send"></i> Assign</button>
+          {% if me.role == 'admin' %}
+          <a class="btn btn-soft btn-sm" href="{{ url_for('course_content', course_id=c.id) }}"><i class="bi bi-list-ul"></i> Content</a>
+          <a class="btn btn-soft btn-sm" href="{{ url_for('course_form', course_id=c.id) }}"><i class="bi bi-pencil"></i></a>
+          <form class="d-inline" method="post" action="{{ url_for('delete_course', course_id=c.id) }}" onsubmit="return confirm('Delete this course and all its progress?')">
+            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="modal fade" id="assignModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" style="border-radius:20px" method="post" action="{{ url_for('assign_course') }}">
+      <div class="modal-header border-0"><h5 class="modal-title fw-bold">Assign “<span id="assignTitle"></span>”</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="course_id" id="assignCourse">
+        <label class="form-label fw-600 small">Assign to</label>
+        {% if me.role == 'admin' %}
+        <select class="form-select mb-3" name="department">
+          <option value="all">Everyone (all employees)</option>
+          {% for d in departments %}<option value="{{ d }}">{{ d }} department</option>{% endfor %}
+        </select>
+        {% else %}
+        <input class="form-control mb-3" value="{{ me.department }} team" disabled>
+        {% endif %}
+        <label class="form-label fw-600 small">Complete within</label>
+        <select class="form-select" name="due_days">
+          <option value="7">7 days</option><option value="14">14 days</option><option value="30" selected>30 days</option><option value="60">60 days</option>
+        </select>
+      </div>
+      <div class="modal-footer border-0"><button class="btn btn-brand w-100">Assign course</button></div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  document.getElementById("assignModal").addEventListener("show.bs.modal", e => {
+    document.getElementById("assignCourse").value = e.relatedTarget.dataset.course;
+    document.getElementById("assignTitle").textContent = e.relatedTarget.dataset.title;
+  });
+</script>
+{% endblock %}

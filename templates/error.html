@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block heading %}Oops{% endblock %}
+{% block content %}
+<div class="card-x text-center p-5 mx-auto" style="max-width:520px">
+  <div class="display-3 fw-bold" style="background:linear-gradient(90deg,#6366f1,#06b6d4);-webkit-background-clip:text;color:transparent">{{ code }}</div>
+  <p class="text-muted fs-5">{{ message }}</p>
+  <a class="btn btn-brand" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, progress, due_label, course_card %}
+{% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block content %}
+<div class="hero mb-4">
+  <i class="bi bi-mortarboard hero-art"></i>
+  <div class="small-caps text-white-50 mb-2">{{ today_str|nice_date }}</div>
+  <h2>Hi {{ me.name.split()[0] }}, ready to learn something new?</h2>
+  {% set pending = due_soon|length %}
+  <p class="mb-4">{% if pending %}You have <b>{{ pending }}</b> assigned course{{ 's' if pending > 1 }} to finish. Keep going — you're doing great!{% else %}You're all caught up on assigned training. Explore the catalogue for something new.{% endif %}</p>
+  <a class="btn btn-white" href="{{ url_for('my_learning') }}"><i class="bi bi-play-fill"></i> Continue learning</a>
+  <a class="btn btn-outline-light ms-2" href="{{ url_for('courses') }}">Browse courses</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for label, value, icon, tint in [
+      ('Courses enrolled', stats.enrolled, 'bi-journal-bookmark', 'tint-indigo'),
+      ('Completed', stats.completed, 'bi-check2-circle', 'tint-green'),
+      ('Certificates', stats.certificates, 'bi-award', 'tint-amber'),
+      ('Minutes learned', stats.minutes, 'bi-clock-history', 'tint-pink')] %}
+  <div class="col-6 col-xl-3">
+    <div class="card-x stat"><div class="icon {{ tint }}"><i class="bi {{ icon }}"></i></div>
+      <div><div class="num">{{ value }}</div><div class="lbl">{{ label }}</div></div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-x mb-4">
+      <div class="card-head"><h5>Continue learning</h5><a class="small fw-600" href="{{ url_for('my_learning') }}">View all</a></div>
+      <div class="card-body-x">
+        {% for e in continue_learning %}
+        <a class="list-row text-reset" href="{{ url_for('course_detail', course_id=e.course_id) }}">
+          <div class="thumb" style="width:96px;height:62px;background-image:url('{{ url_for('static', filename='img/courses/' ~ e.cover) }}')"></div>
+          <div class="flex-grow-1">
+            <div class="d-flex justify-content-between"><b>{{ e.title }}</b>{{ pill(e.status) }}</div>
+            <div class="small text-muted mb-2">{{ e.done_lessons }} of {{ e.total_lessons }} lessons · {{ e.category }}</div>
+            {{ progress(e.percent) }}
+          </div>
+          <div class="ring ms-2" style="--p: {{ e.percent }}"><span>{{ e.percent }}%</span></div>
+        </a>
+        {% else %}
+        <div class="text-center text-muted py-4"><i class="bi bi-emoji-sunglasses fs-2 d-block mb-2"></i>Nothing in progress. Pick a course from the catalogue!</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3"><h5 class="fw-bold m-0">Recommended for you</h5><a class="small fw-600" href="{{ url_for('courses') }}">Catalogue</a></div>
+    <div class="row g-3">
+      {% for c in recommended %}<div class="col-md-4">{{ course_card(c) }}</div>
+      {% else %}<div class="col text-muted">You've enrolled in every course. Impressive!</div>{% endfor %}
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card-x mb-4">
+      <div class="card-head"><h5><i class="bi bi-alarm text-danger"></i> Due soon</h5></div>
+      <div class="card-body-x">
+        {% for e in due_soon %}
+        <a class="list-row text-reset" href="{{ url_for('course_detail', course_id=e.course_id) }}">
+          <div class="thumb" style="background-image:url('{{ url_for('static', filename='img/courses/' ~ e.cover) }}')"></div>
+          <div class="flex-grow-1 small"><b class="d-block">{{ e.title }}</b>{{ due_label(e) }}</div>
+        </a>
+        {% else %}
+        <div class="text-muted small py-2"><i class="bi bi-check-circle text-success"></i> No pending deadlines.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card-x mb-4">
+      <div class="card-head"><h5><i class="bi bi-clipboard-data text-success"></i> Recent results</h5><a class="small fw-600" href="{{ url_for('my_marks') }}">My marks</a></div>
+      <div class="card-body-x">
+        {% for r in results %}
+        <div class="list-row small">
+          <span class="score-badge {{ 'ok' if r.passed else 'bad' }}">{{ r.marks }}/{{ r.total_marks }}</span>
+          <div class="flex-grow-1"><b>{{ r.assessment }}</b><div class="text-muted">{{ r.course }}</div></div>
+          <span class="text-muted">{{ r.attempted_on|nice_date }}</span>
+        </div>
+        {% else %}<div class="text-muted small">Take a mock quiz to see your marks here.</div>{% endfor %}
+      </div>
+    </div>
+    <div class="card-x">
+      <div class="card-head"><h5><i class="bi bi-megaphone text-primary"></i> Announcements</h5></div>
+      <div class="card-body-x">
+        {% for a in announcements %}
+        <div class="list-row align-items-start">
+          <div class="icon tint-cyan rounded-3 d-flex align-items-center justify-content-center" style="width:36px;height:36px;flex-shrink:0"><i class="bi bi-bell"></i></div>
+          <div class="small"><b>{{ a.title }}</b><div class="text-muted">{{ a.body }}</div><div class="text-muted mt-1" style="font-size:.72rem">{{ a.created_on|nice_date }}</div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

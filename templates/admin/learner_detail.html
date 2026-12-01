@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, pill, progress, due_label %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('learners') }}">Learners</a> <i class="bi bi-chevron-right small text-muted"></i> {{ person.name }}{% endblock %}
+{% block content %}
+<div class="card-x p-4 mb-4 d-flex align-items-center gap-4 flex-wrap">
+  {{ avatar(person, 'lg') }}
+  <div>
+    <h3 class="fw-bold mb-0">{{ person.name }}</h3>
+    <div class="text-muted">{{ person.designation }} · {{ person.department }}</div>
+    <div class="small text-muted mt-1"><i class="bi bi-envelope"></i> {{ person.email }} · Joined {{ person.joined_on|nice_date }}</div>
+  </div>
+  <div class="ms-auto d-flex gap-4 text-center">
+    <div><div class="fs-3 fw-bold">{{ rows|length }}</div><div class="small text-muted">Assigned</div></div>
+    <div><div class="fs-3 fw-bold text-success">{{ rows|selectattr('status', 'equalto', 'Completed')|list|length }}</div><div class="small text-muted">Completed</div></div>
+    <div><div class="fs-3 fw-bold text-danger">{{ rows|selectattr('status', 'equalto', 'Overdue')|list|length }}</div><div class="small text-muted">Overdue</div></div>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-x overflow-hidden">
+      <div class="card-head pb-3"><h5>Courses</h5></div>
+      <table class="table-x">
+        <thead><tr><th>Course</th><th>Status</th><th style="width:25%">Progress</th><th>Deadline</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr><td><div class="d-flex align-items-center gap-2"><div class="thumb" style="background-image:url('{{ url_for('static', filename='img/courses/' ~ r.cover) }}')"></div><b>{{ r.title }}</b></div></td>
+            <td>{{ pill(r.status) }}</td>
+            <td><div class="d-flex align-items-center gap-2">{{ progress(r.percent) }}<span class="small fw-600">{{ r.percent }}%</span></div></td>
+            <td>{{ due_label(r) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x">
+      <div class="card-head"><h5>Marks &amp; attempts</h5></div>
+      <div class="card-body-x">
+        {% for a in attempts %}
+        <div class="list-row small">
+          <span class="score-badge {{ 'ok' if a.passed else 'bad' }}">{{ a.marks }}/{{ a.total_marks }}</span>
+          <div class="flex-grow-1"><b>{{ a.assessment }}</b> <span class="kind-chip kind-{{ a.kind }}">{{ a.kind|kind_label }}</span><div class="text-muted">{{ a.title }} · {{ a.attempted_on|nice_date }}</div></div>
+          <span class="{{ 'text-success' if a.passed else 'text-danger' }} fw-600">{{ a.score }}%</span>
+        </div>
+        {% else %}<div class="small text-muted">No attempts yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

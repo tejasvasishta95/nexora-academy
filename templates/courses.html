@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import course_card %}
+{% block title %}Course Catalogue{% endblock %}
+{% block heading %}Course Catalogue{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+  <a class="chip chip-filter {{ 'active' if not category }}" href="{{ url_for('courses', q=q) }}">All courses</a>
+  {% for cat in categories %}
+  <a class="chip chip-filter {{ 'active' if cat == category }}" href="{{ url_for('courses', category=cat, q=q) }}">{{ cat }}</a>
+  {% endfor %}
+  <span class="ms-auto text-muted small">{{ courses|length }} course{{ 's' if courses|length != 1 }}{% if q %} matching “{{ q }}”{% endif %}</span>
+</div>
+<div class="row g-4">
+  {% for c in courses %}
+  <div class="col-md-6 col-xl-4 col-xxl-3">{{ course_card(c) }}</div>
+  {% else %}
+  <div class="col-12 text-center text-muted py-5"><i class="bi bi-search fs-1 d-block mb-2"></i>No courses found.</div>
+  {% endfor %}
+</div>
+{% endblock %}

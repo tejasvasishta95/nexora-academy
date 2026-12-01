@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress %}
+{% block title %}{{ lesson.title }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.title }}</a>{% endblock %}
+{% block content %}
+<div class="reader">
+  <div class="card-x outline">
+    <div class="card-body-x">
+      <div class="small-caps mb-2">Course progress</div>
+      {% set pct = (100 * done / lessons|length)|round|int %}
+      {{ progress(pct) }}
+      <div class="small text-muted mt-2 mb-3">{{ done }} of {{ lessons|length }} lessons · {{ pct }}%</div>
+      {% set ns = namespace(module=None) %}
+      {% for l in lessons %}
+        {% if l.module != ns.module %}<div class="module-title" style="font-size:.78rem">{{ l.module }}</div>{% set ns.module = l.module %}{% endif %}
+        <a class="lesson-row py-2 {{ 'done' if l.completed_on }} {{ 'current' if l.id == lesson.id }}" href="{{ url_for('lesson', lesson_id=l.id) }}" style="font-size:.88rem">
+          <span class="tick" style="width:22px;height:22px">{% if l.completed_on %}<i class="bi bi-check-lg"></i>{% endif %}</span>
+          <span>{{ l.title }}</span>
+        </a>
+      {% endfor %}
+      <a class="lesson-row py-2" href="{{ url_for('quiz', course_id=course.id) }}" style="font-size:.88rem">
+        <span class="tick" style="width:22px;height:22px"><i class="bi bi-pencil small text-muted"></i></span><span>Final exam</span>
+      </a>
+    </div>
+  </div>
+
+  <div>
+    <div class="card-x">
+      <div class="card-body-x p-4 p-lg-5">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="chip chip-cat">{{ lesson.module }}</span>
+          <span class="small text-muted"><i class="bi bi-clock"></i> {{ lesson.minutes }} min read</span>
+          {% if is_done %}<span class="pill pill-Completed ms-auto"><i class="bi bi-check"></i> Completed</span>{% endif %}
+        </div>
+        <h2 class="fw-bold mb-4">{{ lesson.title }}</h2>
+        <div class="lesson-content">{{ lesson.content|safe }}</div>
+      </div>
+      <div class="d-flex align-items-center gap-2 p-4 border-top">
+        {% if prev_lesson %}<a class="btn btn-soft" href="{{ url_for('lesson', lesson_id=prev_lesson.id) }}"><i class="bi bi-arrow-left"></i> Previous</a>{% endif %}
+        <form class="ms-auto" method="post" action="{{ url_for('complete_lesson', lesson_id=lesson.id) }}">
+          <button class="btn btn-brand">{% if next_lesson %}{{ 'Next lesson' if is_done else 'Mark complete & continue' }} <i class="bi bi-arrow-right"></i>{% else %}Finish & take final exam <i class="bi bi-flag"></i>{% endif %}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

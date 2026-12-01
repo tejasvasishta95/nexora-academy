@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Nexora Academy{% endblock %} · Nexora Academy</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.png') }}">
+  <link href="{{ url_for('static', filename='vendor/fonts.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+<body>
+{% from "_macros.html" import avatar %}
+<div class="app">
+  <aside class="sidebar">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" alt="">
+      <div><b>Nexora Academy</b><span>Learn · Grow · Comply</span></div>
+    </a>
+
+    {% set ep = request.endpoint %}
+    <div class="nav-section">Learn</div>
+    <a class="side-link {{ 'active' if ep == 'dashboard' }}" href="{{ url_for('dashboard') }}"><i class="bi bi-grid-1x2"></i> Dashboard</a>
+    <a class="side-link {{ 'active' if ep in ('courses', 'course_detail', 'lesson', 'quiz', 'take_assessment') }}" href="{{ url_for('courses') }}"><i class="bi bi-collection-play"></i> Course Catalogue</a>
+    <a class="side-link {{ 'active' if ep == 'my_learning' }}" href="{{ url_for('my_learning') }}"><i class="bi bi-journal-bookmark"></i> My Learning</a>
+    <a class="side-link {{ 'active' if ep == 'my_marks' }}" href="{{ url_for('my_marks') }}"><i class="bi bi-clipboard-data"></i> My Marks</a>
+    <a class="side-link {{ 'active' if ep in ('my_certificates', 'certificate') }}" href="{{ url_for('my_certificates') }}"><i class="bi bi-award"></i> Certificates</a>
+    <a class="side-link {{ 'active' if ep == 'leaderboard' }}" href="{{ url_for('leaderboard') }}"><i class="bi bi-trophy"></i> Leaderboard</a>
+
+    {% if me.role in ('admin', 'manager') %}
+    <div class="nav-section">{{ 'Administration' if me.role == 'admin' else 'My Team' }}</div>
+    <a class="side-link {{ 'active' if ep == 'admin_dashboard' }}" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-bar-chart-line"></i> Analytics</a>
+    <a class="side-link {{ 'active' if ep == 'compliance' }}" href="{{ url_for('compliance') }}"><i class="bi bi-shield-check"></i> Compliance</a>
+    <a class="side-link {{ 'active' if ep == 'gradebook' }}" href="{{ url_for('gradebook') }}"><i class="bi bi-journal-check"></i> Gradebook</a>
+    <a class="side-link {{ 'active' if ep in ('learners', 'learner_detail') }}" href="{{ url_for('learners') }}"><i class="bi bi-people"></i> Learners</a>
+    <a class="side-link {{ 'active' if ep in ('admin_courses', 'course_form', 'course_content') }}" href="{{ url_for('admin_courses') }}"><i class="bi bi-sliders"></i> Manage Courses</a>
+    {% endif %}
+
+    <div class="side-user">
+      {{ avatar(me) }}
+      <div>
+        <div class="name">{{ me.name }}</div>
+        <div class="role">{{ me.role }} · {{ me.department }}</div>
+      </div>
+      <a href="{{ url_for('logout') }}" title="Log out"><i class="bi bi-box-arrow-right"></i></a>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h1>{% block heading %}{% endblock %}</h1>
+      <form class="search" action="{{ url_for('courses') }}">
+        <i class="bi bi-search"></i>
+        <input name="q" placeholder="Search courses…" value="{{ request.args.get('q', '') }}">
+      </form>
+    </div>
+    <div class="content">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+<script src="{{ url_for('static', filename='vendor/bootstrap.bundle.min.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

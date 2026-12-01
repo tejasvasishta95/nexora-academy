@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Compliance{% endblock %}
+{% block heading %}Compliance Tracker{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 align-items-center mb-4">
+  <a class="chip chip-filter {{ 'active' if not only }}" href="{{ url_for('compliance') }}">Everyone</a>
+  <a class="chip chip-filter {{ 'active' if only == 'overdue' }}" href="{{ url_for('compliance', filter='overdue') }}"><i class="bi bi-exclamation-circle"></i> Only overdue</a>
+  <div class="ms-auto d-flex gap-3 align-items-center small">
+    <span><span class="dot dot-Completed" style="width:18px;height:18px"></span> Completed</span>
+    <span><span class="dot dot-In-progress" style="width:18px;height:18px"></span> In progress</span>
+    <span><span class="dot dot-Not-started" style="width:18px;height:18px"></span> Not started</span>
+    <span><span class="dot dot-Overdue" style="width:18px;height:18px"></span> Overdue</span>
+    <a class="btn btn-soft btn-sm" href="{{ url_for('compliance_csv') }}"><i class="bi bi-download"></i> Export CSV</a>
+  </div>
+</div>
+<div class="card-x overflow-auto">
+  <table class="table-x matrix">
+    <thead><tr><th>Employee</th>{% for c in mandatory %}<th>{{ c.title }}</th>{% endfor %}<th>Score</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      {% set ns = namespace(done=0, total=0) %}
+      <tr>
+        <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('learner_detail', user_id=u.id) }}">{{ avatar(u, 'sm') }}
+          <div><b>{{ u.name }}</b><div class="small text-muted">{{ u.department }}</div></div></a></td>
+        {% for c in mandatory %}
+          {% set e = cell.get((u.id, c.id)) %}
+          <td>
+          {% if e %}
+            {% set ns.total = ns.total + 1 %}{% if e.status == 'Completed' %}{% set ns.done = ns.done + 1 %}{% endif %}
+            <span class="dot dot-{{ e.status|replace(' ', '-') }}" title="{{ e.status }}{% if e.due_date %} · due {{ e.due_date|nice_date }}{% endif %}">
+              <i class="bi {{ {'Completed': 'bi-check-lg', 'Overdue': 'bi-exclamation-lg', 'In progress': 'bi-hourglass-split', 'Not started': 'bi-dash'}[e.status] }}"></i></span>
+          {% else %}<span class="text-muted small">n/a</span>{% endif %}
+          </td>
+        {% endfor %}
+        <td class="fw-600">{{ ns.done }}/{{ ns.total }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="9" class="text-center text-muted py-4">Everyone is on track 🎉</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

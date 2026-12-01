@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, progress, due_label %}
+{% block title %}My Learning{% endblock %}
+{% block heading %}My Learning{% endblock %}
+{% block content %}
+{% set groups = [('In progress', ['In progress', 'Overdue']), ('Not started', ['Not started']), ('Completed', ['Completed'])] %}
+<ul class="nav nav-pills gap-2 mb-4" role="tablist">
+  {% for name, statuses in groups %}
+  <li class="nav-item"><button class="chip chip-filter {{ 'active' if loop.first }}" data-bs-toggle="pill" data-bs-target="#tab{{ loop.index }}" type="button">
+    {{ name }} <span class="opacity-75">({{ enrollments|selectattr('status', 'in', statuses)|list|length }})</span></button></li>
+  {% endfor %}
+</ul>
+<div class="tab-content">
+  {% for name, statuses in groups %}
+  <div class="tab-pane fade {{ 'show active' if loop.first }}" id="tab{{ loop.index }}">
+    <div class="row g-4">
+      {% for e in enrollments if e.status in statuses %}
+      <div class="col-md-6 col-xl-4">
+        <a class="card-x course-card" href="{{ url_for('course_detail', course_id=e.course_id) }}">
+          <div class="cover" style="background-image:url('{{ url_for('static', filename='img/courses/' ~ e.cover) }}')">
+            <span class="badge-float">{{ pill(e.status) }}</span>
+          </div>
+          <div class="body">
+            <h6>{{ e.title }}</h6>
+            <div class="mb-3">{{ due_label(e) }}</div>
+            <div class="mt-auto">
+              {{ progress(e.percent) }}
+              <div class="d-flex justify-content-between small text-muted mt-2"><span>{{ e.done_lessons }}/{{ e.total_lessons }} lessons</span><b class="text-dark">{{ e.percent }}%</b></div>
+            </div>
+          </div>
+        </a>
+      </div>
+      {% else %}
+      <div class="col-12 text-center text-muted py-5"><i class="bi bi-inbox fs-1 d-block mb-2"></i>Nothing here yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

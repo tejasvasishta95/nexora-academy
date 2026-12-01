@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Certificates{% endblock %}
+{% block heading %}My Certificates{% endblock %}
+{% block content %}
+<div class="row g-4">
+  {% for c in certs %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card-x h-100">
+      <div class="cert-mini">
+        <div class="medal"><i class="bi bi-award-fill"></i></div>
+        <div class="flex-grow-1">
+          <div class="small-caps">{{ c.category }}</div>
+          <b>{{ c.title }}</b>
+          <div class="small text-muted">Issued {{ c.issued_on|nice_date }} · {{ c.cert_no }}</div>
+        </div>
+      </div>
+      <div class="px-3 pb-3"><a class="btn btn-soft w-100" href="{{ url_for('certificate', cert_no=c.cert_no) }}"><i class="bi bi-eye"></i> View & download</a></div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12">
+    <div class="card-x text-center p-5"><i class="bi bi-award fs-1 text-warning d-block mb-2"></i><h5 class="fw-bold">No certificates yet</h5>
+      <p class="text-muted">Complete a course and pass its quiz to earn your first certificate.</p>
+      <a class="btn btn-brand" href="{{ url_for('my_learning') }}">Go to My Learning</a></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

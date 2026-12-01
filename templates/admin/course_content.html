@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Content · {{ course.title }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('admin_courses') }}">Manage Courses</a> <i class="bi bi-chevron-right small text-muted"></i> {{ course.title }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="card-x mb-4">
+      <div class="card-head"><h5>Lessons ({{ lessons|length }})</h5><a class="small fw-600" href="{{ url_for('course_detail', course_id=course.id) }}">Preview course</a></div>
+      <div class="card-body-x">
+        {% for l in lessons %}
+        <div class="list-row">
+          <span class="q-num">{{ l.position }}</span>
+          <div class="flex-grow-1 small"><b>{{ l.title }}</b><div class="text-muted">{{ l.module }} · {{ l.minutes }} min</div></div>
+          <form method="post" action="{{ url_for('delete_lesson', lesson_id=l.id) }}" onsubmit="return confirm('Delete this lesson?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        </div>
+        {% else %}<div class="text-muted small">No lessons yet.</div>{% endfor %}
+      </div>
+    </div>
+    <form class="card-x" method="post">
+      <div class="card-head"><h5><i class="bi bi-plus-circle"></i> Add a lesson</h5></div>
+      <div class="card-body-x">
+        <input type="hidden" name="kind" value="lesson">
+        <div class="row g-2">
+          <div class="col-md-8"><input class="form-control" name="title" placeholder="Lesson title" required></div>
+          <div class="col-md-4"><input class="form-control" name="minutes" type="number" placeholder="Minutes" value="5"></div>
+          <div class="col-12"><input class="form-control" name="module" placeholder="Module / section name, e.g. Getting Started" required></div>
+          <div class="col-12"><textarea class="form-control" name="content" rows="5" placeholder="Lesson text. Each new line becomes a paragraph." required></textarea></div>
+        </div>
+        <button class="btn btn-brand mt-3">Add lesson</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-7">
+    {% for a in assessments %}
+    <div class="card-x mb-4">
+      <div class="card-head">
+        <div class="d-flex align-items-center gap-2">
+          <div class="assess-icon kind-{{ a.kind }}" style="width:36px;height:36px;font-size:1rem"><i class="bi {{ {'mock': 'bi-lightning-charge', 'test': 'bi-clipboard-check', 'final': 'bi-mortarboard'}[a.kind] }}"></i></div>
+          <h5>{{ a.title }} <span class="text-muted fw-normal small">· {{ questions[a.id]|length }} questions · {{ a.total_marks }} marks</span></h5>
+        </div>
+      </div>
+      <div class="card-body-x">
+        <form method="post" class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+          <input type="hidden" name="kind" value="settings"><input type="hidden" name="assessment_id" value="{{ a.id }}">
+          Pass mark <input class="form-control form-control-sm" style="width:80px" type="number" name="pass_mark" min="0" max="100" value="{{ a.pass_mark }}"> %
+          <span class="ms-2">Time limit</span> <input class="form-control form-control-sm" style="width:80px" type="number" name="time_limit" min="1" value="{{ a.time_limit or '' }}" placeholder="none"> min
+          <button class="btn btn-soft btn-sm">Save</button>
+        </form>
+        {% for q in questions[a.id] %}
+        <div class="list-row align-items-start">
+          <span class="q-num">{{ loop.index }}</span>
+          <div class="flex-grow-1 small"><b>{{ q.question }}</b>
+            <div class="text-muted">Answer: {{ q['option_' ~ q.answer] }}</div></div>
+          <span class="marks-tag">{{ q.marks }} mark{{ 's' if q.marks > 1 }}</span>
+          <form method="post" action="{{ url_for('delete_question', question_id=q.id) }}" onsubmit="return confirm('Delete this question?')"><button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
+        </div>
+        {% else %}<div class="text-muted small">No questions yet.</div>{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <form class="card-x" method="post">
+      <div class="card-head"><h5><i class="bi bi-plus-circle"></i> Add a question</h5></div>
+      <div class="card-body-x">
+        <input type="hidden" name="kind" value="question">
+        <div class="row g-2 mb-2">
+          <div class="col-md-8"><select class="form-select" name="assessment_id">{% for a in assessments %}<option value="{{ a.id }}">{{ a.title }}</option>{% endfor %}</select></div>
+          <div class="col-md-4"><div class="input-group"><input class="form-control" type="number" name="marks" min="1" value="2"><span class="input-group-text">marks</span></div></div>
+        </div>
+        <input class="form-control mb-2" name="question" placeholder="Question" required>
+        <div class="row g-2">
+          {% for k in ['a', 'b', 'c', 'd'] %}
+          <div class="col-md-6"><div class="input-group"><span class="input-group-text text-uppercase">{{ k }}</span>
+            <input class="form-control" name="option_{{ k }}" placeholder="Option {{ k|upper }}{{ ' (optional)' if k in 'cd' }}" {{ 'required' if k in 'ab' }}></div></div>
+          {% endfor %}
+        </div>
+        <label class="form-label fw-600 small mt-3">Correct answer</label>
+        <select class="form-select" name="answer">{% for k in ['a', 'b', 'c', 'd'] %}<option value="{{ k }}">Option {{ k|upper }}</option>{% endfor %}</select>
+        <button class="btn btn-brand mt-3">Add question</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

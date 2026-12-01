@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}My Marks{% endblock %}
+{% block heading %}My Marks{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, value, icon, tint in [
+      ('Average test score', summary.avg ~ '%', 'bi-graph-up', 'tint-indigo'),
+      ('Marks earned (tests & exams)', summary.marks ~ ' / ' ~ summary.out_of, 'bi-star', 'tint-amber'),
+      ('Tests passed', summary.passed, 'bi-patch-check', 'tint-green'),
+      ('Total attempts', summary.attempts, 'bi-arrow-repeat', 'tint-pink')] %}
+  <div class="col-6 col-xl-3">
+    <div class="card-x stat"><div class="icon {{ tint }}"><i class="bi {{ icon }}"></i></div>
+      <div><div class="num">{{ value }}</div><div class="lbl">{{ label }}</div></div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <h5 class="fw-bold mb-3">Report card</h5>
+    {% for item in report %}
+    <div class="card-x mb-3 overflow-hidden">
+      <div class="d-flex align-items-center gap-3 p-3 border-bottom">
+        <div class="thumb" style="width:72px;height:46px;background-image:url('{{ url_for('static', filename='img/courses/' ~ item.course.cover) }}')"></div>
+        <div class="flex-grow-1"><b>{{ item.course.title }}</b><div class="small text-muted">{{ item.course.category }}</div></div>
+        <a class="btn btn-soft btn-sm" href="{{ url_for('course_detail', course_id=item.course.id) }}">Open</a>
+      </div>
+      <table class="table-x">
+        <thead><tr><th>Assessment</th><th>Best marks</th><th style="width:28%">Score</th><th>Attempts</th><th>Result</th><th></th></tr></thead>
+        <tbody>
+        {% for a in item.assessments %}
+          <tr>
+            <td><span class="kind-chip kind-{{ a.kind }} me-1">{{ a.kind|kind_label }}</span></td>
+            <td class="fw-bold">{% if a.attempts %}{{ a.best_marks }} <span class="text-muted fw-normal">/ {{ a.total_marks }}</span>{% else %}<span class="text-muted fw-normal">—</span>{% endif %}</td>
+            <td>{% if a.attempts %}<div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar {{ 'bg-fail' if a.best_score < a.pass_mark }}" style="width:{{ a.best_score }}%"></div></div><span class="small fw-600">{{ a.best_score }}%</span></div>{% endif %}</td>
+            <td>{{ a.attempts }}</td>
+            <td>{% if not a.attempts %}<span class="pill pill-Not-started">Not attempted</span>
+                {% elif a.kind == 'mock' %}<span class="pill pill-In-progress">Practice</span>
+                {% elif a.best_score >= a.pass_mark %}<span class="pill pill-Completed">Passed</span>
+                {% else %}<span class="pill pill-Overdue">Not passed</span>{% endif %}</td>
+            <td class="text-end"><a class="small fw-600" href="{{ url_for('take_assessment', assessment_id=a.id) }}">{{ 'Start' if not a.attempts else 'Retake' }}</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="card-x p-5 text-center text-muted">Enroll in a course to see your marks here.</div>
+    {% endfor %}
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card-x">
+      <div class="card-head"><h5><i class="bi bi-clock-history"></i> Recent attempts</h5></div>
+      <div class="card-body-x">
+        {% for a in attempts[:12] %}
+        <div class="list-row small">
+          <span class="score-badge {{ 'ok' if a.passed else 'bad' }}">{{ a.marks }}/{{ a.total_marks }}</span>
+          <div class="flex-grow-1"><b>{{ a.assessment }}</b><div class="text-muted">{{ a.course }}</div></div>
+          <span class="text-muted">{{ a.attempted_on|nice_date }}</span>
+        </div>
+        {% else %}<div class="small text-muted">No attempts yet.</div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Gradebook{% endblock %}
+{% block heading %}Gradebook{% endblock %}
+{% block content %}
+<form class="d-flex flex-wrap align-items-center gap-2 mb-4">
+  <label class="fw-600 small me-1">Course</label>
+  <select class="form-select" name="course" style="max-width:380px" onchange="this.form.submit()">
+    {% for c in courses %}<option value="{{ c.id }}" {{ 'selected' if course and c.id == course.id }}>{{ c.title }}</option>{% endfor %}
+  </select>
+  {% if course %}<a class="btn btn-soft ms-auto" href="{{ url_for('gradebook_csv', course=course.id) }}"><i class="bi bi-download"></i> Export marks (CSV)</a>{% endif %}
+</form>
+
+{% if course %}
+<div class="row g-3 mb-4">
+  {% for a in assessments %}
+  <div class="col-md-4">
+    <div class="card-x p-3 d-flex align-items-center gap-3">
+      <div class="assess-icon kind-{{ a.kind }}"><i class="bi {{ {'mock': 'bi-lightning-charge', 'test': 'bi-clipboard-check', 'final': 'bi-mortarboard'}[a.kind] }}"></i></div>
+      <div class="flex-grow-1"><b>{{ a.title }}</b><div class="small text-muted">{{ a.total_marks }} marks · pass {{ a.pass_mark }}%</div></div>
+      <div class="text-end"><div class="fs-4 fw-bold">{{ averages[a.id] if averages[a.id] is not none else '—' }}{{ '%' if averages[a.id] is not none }}</div><div class="small text-muted">class avg.</div></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card-x overflow-auto">
+  <table class="table-x">
+    <thead><tr><th>Learner</th><th>Department</th>
+      {% for a in assessments %}<th class="text-center">{{ a.title }}<div class="fw-normal text-lowercase">out of {{ a.total_marks }}</div></th>{% endfor %}
+    </tr></thead>
+    <tbody>
+    {% for u in learners %}
+      <tr>
+        <td><a class="d-flex align-items-center gap-2 text-reset" href="{{ url_for('learner_detail', user_id=u.id) }}">{{ avatar(u, 'sm') }}<b>{{ u.name }}</b></a></td>
+        <td class="small">{{ u.department }}</td>
+        {% for a in assessments %}{% set b = best.get((u.id, a.id)) %}
+        <td class="text-center">
+          {% if b %}<span class="score-badge {{ 'ok' if b.score >= a.pass_mark else 'bad' }}" title="{{ b.score }}% · {{ b.tries }} attempt(s)">{{ b.marks }}/{{ a.total_marks }}</span>
+          {% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-center text-muted py-4">No learners enrolled in this course yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="small text-muted mt-2"><span class="score-badge ok">7/10</span> passed &nbsp; <span class="score-badge bad">4/10</span> below pass mark &nbsp;· best attempt shown</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Result · {{ assessment.title }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.title }}</a> <i class="bi bi-chevron-right small text-muted"></i> {{ assessment.title }} result{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:860px">
+  <div class="card-x text-center p-5 mb-4">
+    <div class="ring mx-auto mb-3" style="--p: {{ score }}; width:132px; height:132px; {{ '' if passed else 'background: conic-gradient(#ef4444 calc(var(--p) * 1%), #eef1f7 0);' }}">
+      <span style="width:106px;height:106px;flex-direction:column;line-height:1.1"><b style="font-size:1.7rem">{{ marks }}/{{ total_marks }}</b><small class="text-muted">{{ score }}%</small></span>
+    </div>
+    <div class="d-flex justify-content-center gap-4 small text-muted mb-3">
+      <span><i class="bi bi-check-circle text-success"></i> {{ correct }} correct</span>
+      <span><i class="bi bi-x-circle text-danger"></i> {{ total - correct }} wrong</span>
+      <span><i class="bi bi-trophy text-warning"></i> Best: {{ best }}/{{ total_marks }}</span>
+    </div>
+    {% if passed %}
+      <h2 class="fw-bold">{{ '🎉 You passed!' if assessment.kind != 'mock' else '👏 Great practice!' }}</h2>
+      <p class="text-muted">You scored <b>{{ marks }} out of {{ total_marks }} marks</b>{% if assessment.kind == 'final' %} and completed <b>{{ course.title }}</b>{% endif %}.</p>
+      {% if certificate %}<a class="btn btn-brand" href="{{ url_for('certificate', cert_no=certificate.cert_no) }}"><i class="bi bi-award"></i> View your certificate</a>{% endif %}
+    {% else %}
+      <h2 class="fw-bold">{{ 'Keep practising!' if assessment.kind == 'mock' else 'Almost there!' }}</h2>
+      <p class="text-muted">You scored <b>{{ marks }} out of {{ total_marks }} marks</b>. You need {{ assessment.pass_mark }}% to pass — review the answers below and try again.</p>
+    {% endif %}
+    <div class="mt-2">
+      <a class="btn btn-soft" href="{{ url_for('take_assessment', assessment_id=assessment.id) }}"><i class="bi bi-arrow-repeat"></i> Retake</a>
+      <a class="btn btn-soft ms-1" href="{{ url_for('course_detail', course_id=course.id) }}">Back to course</a>
+      <a class="btn btn-soft ms-1" href="{{ url_for('my_marks') }}"><i class="bi bi-bar-chart"></i> My marks</a>
+    </div>
+  </div>
+
+  <h5 class="fw-bold mb-3">Answer review</h5>
+  {% for r in review %}
+  <div class="card-x q-card">
+    <div class="d-flex gap-3">
+      <span class="q-num" style="{{ 'background:#dcfce7;color:#16a34a' if r.ok else 'background:#fee2e2;color:#dc2626' }}"><i class="bi {{ 'bi-check-lg' if r.ok else 'bi-x-lg' }}"></i></span>
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between gap-3"><div class="fw-600">{{ r.q.question }}</div>
+          <span class="marks-tag {{ 'ok' if r.ok else 'bad' }}">{{ r.q.marks if r.ok else 0 }}/{{ r.q.marks }}</span></div>
+        {% if not r.given %}<div class="small text-danger mt-1">Not answered</div>{% endif %}
+        {% for key in ['a', 'b', 'c', 'd'] %}{% set text = r.q['option_' ~ key] %}{% if text %}
+          <div class="option {{ 'right' if key == r.q.answer }} {{ 'wrong' if key == r.given and not r.ok }}" style="cursor:default">
+            {% if key == r.q.answer %}<i class="bi bi-check-circle-fill text-success"></i>{% elif key == r.given %}<i class="bi bi-x-circle-fill text-danger"></i>{% else %}<i class="bi bi-circle text-muted"></i>{% endif %}
+            {{ text }}
+          </div>
+        {% endif %}{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

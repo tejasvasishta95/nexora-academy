@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, progress, due_label, avatar %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('courses') }}">Catalogue</a> <i class="bi bi-chevron-right small text-muted"></i> {{ course.category }}{% endblock %}
+{% block content %}
+<div class="course-hero mb-4" style="background-image:url('{{ url_for('static', filename='img/courses/' ~ course.cover) }}')">
+  <div class="inner">
+    <div class="d-flex gap-2 mb-2">
+      <span class="chip" style="background:rgba(255,255,255,.2);color:#fff">{{ course.category }}</span>
+      <span class="chip" style="background:rgba(255,255,255,.2);color:#fff">{{ course.level }}</span>
+      {% if course.is_mandatory %}<span class="chip" style="background:#f59e0b;color:#fff"><i class="bi bi-shield-fill-check"></i> Mandatory</span>{% endif %}
+    </div>
+    <h2>{{ course.title }}</h2>
+    <p class="mb-0 opacity-75" style="max-width:700px">{{ course.short_intro }}</p>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-x mb-4">
+      <div class="card-body-x">
+        <h5 class="fw-bold mb-3">About this course</h5>
+        <div class="lesson-content" style="font-size:.98rem">{{ course.description|safe }}</div>
+      </div>
+    </div>
+    <div class="card-x">
+      <div class="card-head"><h5>Course content</h5><span class="small text-muted">{{ lessons|length }} lessons · {{ minutes }} min</span></div>
+      <div class="card-body-x pt-2">
+        {% for module, items in modules.items() %}
+          <div class="module-title">{{ loop.index }}. {{ module }}</div>
+          {% for l in items %}
+          {% set current = enrollment and next_lesson and next_lesson.id == l.id %}
+          <a class="lesson-row {{ 'done' if l.completed_on }} {{ 'current' if current }}" href="{{ url_for('lesson', lesson_id=l.id) if enrollment else '#' }}">
+            <span class="tick">{% if l.completed_on %}<i class="bi bi-check-lg"></i>{% endif %}</span>
+            <span class="flex-grow-1">{{ l.title }}</span>
+            {% if current %}<span class="chip chip-cat">Up next</span>{% endif %}
+            <span class="small text-muted"><i class="bi bi-clock"></i> {{ l.minutes }} min</span>
+          </a>
+          {% endfor %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card-x mt-4">
+      <div class="card-head"><h5><i class="bi bi-ui-checks-grid text-primary"></i> Quizzes &amp; tests</h5>
+        {% if enrollment %}<a class="small fw-600" href="{{ url_for('my_marks') }}">My marks</a>{% endif %}</div>
+      <div class="card-body-x">
+        {% for a in assessments %}
+        {% set locked = a.kind == 'final' and enrollment and next_lesson %}
+        <div class="assess-row">
+          <div class="assess-icon kind-{{ a.kind }}"><i class="bi {{ {'mock': 'bi-lightning-charge', 'test': 'bi-clipboard-check', 'final': 'bi-mortarboard'}[a.kind] }}"></i></div>
+          <div class="flex-grow-1">
+            <div class="d-flex align-items-center gap-2"><b>{{ a.title }}</b><span class="kind-chip kind-{{ a.kind }}">{{ 'Practice' if a.kind == 'mock' else ('Graded' if a.kind == 'test' else 'Certification') }}</span></div>
+            <div class="small text-muted">{{ a.question_count }} questions · {{ a.total_marks }} marks · pass {{ a.pass_mark }}%{% if a.time_limit %} · {{ a.time_limit }} min{% endif %}</div>
+          </div>
+          {% if a.attempts %}
+          <div class="text-end me-2">
+            <div class="fw-bold {{ 'text-success' if a.best_score >= a.pass_mark else 'text-danger' }}">{{ a.best_marks }}/{{ a.total_marks }}</div>
+            <div class="small text-muted">best · {{ a.attempts }} attempt{{ 's' if a.attempts > 1 }}</div>
+          </div>
+          {% endif %}
+          {% if not enrollment %}
+            <span class="btn btn-soft btn-sm disabled">Enroll first</span>
+          {% elif locked %}
+            <span class="btn btn-soft btn-sm disabled" title="Finish all lessons first"><i class="bi bi-lock"></i> Locked</span>
+          {% else %}
+            <a class="btn btn-sm {{ 'btn-brand' if not a.attempts else 'btn-soft' }}" href="{{ url_for('take_assessment', assessment_id=a.id) }}">{{ 'Start' if not a.attempts else 'Retake' }}</a>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card-x mb-4" style="position:sticky;top:90px">
+      <div class="card-body-x">
+        {% if certificate %}
+          <div class="text-center py-2">
+            <div class="cert-mini justify-content-center p-0 mb-3"><div class="medal"><i class="bi bi-award-fill"></i></div></div>
+            <h5 class="fw-bold">Course completed!</h5>
+            <p class="text-muted small">You earned your certificate on {{ certificate.issued_on|nice_date }}.</p>
+            <a class="btn btn-brand w-100" href="{{ url_for('certificate', cert_no=certificate.cert_no) }}"><i class="bi bi-patch-check"></i> View certificate</a>
+          </div>
+        {% elif enrollment %}
+          <div class="d-flex justify-content-between align-items-center mb-2"><b>Your progress</b>{{ pill(enrollment.status) }}</div>
+          {{ progress(enrollment.percent) }}
+          <div class="d-flex justify-content-between small text-muted mt-2 mb-3"><span>{{ enrollment.done_lessons }}/{{ enrollment.total_lessons }} lessons</span><span>{{ enrollment.percent }}%</span></div>
+          <div class="mb-3">{{ due_label(enrollment) }}</div>
+          {% if next_lesson %}
+            <a class="btn btn-brand w-100" href="{{ url_for('lesson', lesson_id=next_lesson.id) }}"><i class="bi bi-play-fill"></i> {{ 'Start course' if enrollment.done_lessons == 0 else 'Continue' }}</a>
+          {% elif enrollment.status != 'Completed' %}
+            <a class="btn btn-brand w-100" href="{{ url_for('quiz', course_id=course.id) }}"><i class="bi bi-pencil-square"></i> Take the final exam</a>
+          {% else %}
+            <div class="alert alert-success small mb-0"><i class="bi bi-check-circle"></i> Completed on {{ enrollment.completed_on|nice_date }}</div>
+          {% endif %}
+        {% else %}
+          <h5 class="fw-bold">Start learning today</h5>
+          <p class="text-muted small">Free for all Nexora employees. Learn at your own pace.</p>
+          <form method="post" action="{{ url_for('enroll', course_id=course.id) }}"><button class="btn btn-brand w-100"><i class="bi bi-plus-circle"></i> Enroll now</button></form>
+        {% endif %}
+        <hr>
+        <div class="d-flex flex-column gap-2 small">
+          <div><i class="bi bi-play-circle me-2 text-muted"></i>{{ lessons|length }} lessons</div>
+          <div><i class="bi bi-ui-checks-grid me-2 text-muted"></i>Mock quiz, unit test &amp; final exam</div>
+          <div><i class="bi bi-clock me-2 text-muted"></i>{{ minutes }} minutes total</div>
+          <div><i class="bi bi-people me-2 text-muted"></i>{{ stats.learners }} learners · {{ stats.completed or 0 }} completed</div>
+          {% if course.has_certificate %}<div><i class="bi bi-award me-2 text-muted"></i>Certificate on completion</div>{% endif %}
+        </div>
+        <hr>
+        <div class="small-caps mb-2">Instructor</div>
+        <div class="d-flex align-items-center gap-2">
+          {{ avatar({'id': course.instructor_id, 'name': course.instructor}) }}
+          <div class="small"><b>{{ course.instructor }}</b><div class="text-muted">{{ course.instructor_title }}</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

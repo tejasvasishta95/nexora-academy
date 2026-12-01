@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ assessment.title }} · {{ course.title }}{% endblock %}
+{% block heading %}<a class="text-muted fw-normal" href="{{ url_for('course_detail', course_id=course.id) }}">{{ course.title }}</a> <i class="bi bi-chevron-right small text-muted"></i> {{ assessment.title }}{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:860px">
+  <div class="hero mb-4 hero-{{ assessment.kind }}" style="padding:26px 30px">
+    <i class="bi {{ {'mock': 'bi-lightning-charge', 'test': 'bi-clipboard-check', 'final': 'bi-mortarboard'}[assessment.kind] }} hero-art" style="font-size:7rem"></i>
+    <span class="chip mb-2" style="background:rgba(255,255,255,.2);color:#fff">{{ 'Practice — does not count' if assessment.kind == 'mock' else ('Graded test' if assessment.kind == 'test' else 'Final exam — unlocks your certificate') }}</span>
+    <h2 class="mb-2" style="font-size:1.6rem">{{ assessment.title }}</h2>
+    <div class="d-flex flex-wrap gap-4 small">
+      <span><i class="bi bi-list-ol"></i> {{ questions|length }} questions</span>
+      <span><i class="bi bi-star"></i> {{ total_marks }} marks</span>
+      <span><i class="bi bi-flag"></i> Pass: {{ assessment.pass_mark }}%</span>
+      {% if assessment.time_limit %}<span><i class="bi bi-stopwatch"></i> {{ assessment.time_limit }} minutes</span>{% endif %}
+    </div>
+  </div>
+
+  {% if history %}
+  <div class="card-x p-3 mb-4 d-flex flex-wrap align-items-center gap-2 small">
+    <b class="me-2"><i class="bi bi-clock-history"></i> Your previous attempts:</b>
+    {% for h in history %}<span class="pill {{ 'pill-Completed' if h.passed else 'pill-Overdue' }}">{{ h.marks }}/{{ h.total_marks }} · {{ h.attempted_on|nice_date }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not questions %}
+    <div class="card-x p-5 text-center text-muted">No questions have been added to this assessment yet.</div>
+  {% else %}
+  {% if assessment.time_limit %}
+  <div class="timer" id="timer"><i class="bi bi-stopwatch"></i> <span id="timeLeft">{{ assessment.time_limit }}:00</span></div>
+  {% endif %}
+  <form method="post" id="quizForm">
+    {% for q in questions %}
+    <div class="card-x q-card">
+      <div class="d-flex gap-3 align-items-start">
+        <span class="q-num">{{ loop.index }}</span>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between gap-3"><div class="fw-600 mb-1">{{ q.question }}</div>
+            <span class="marks-tag">{{ q.marks }} mark{{ 's' if q.marks > 1 }}</span></div>
+          {% for key in ['a', 'b', 'c', 'd'] %}{% set text = q['option_' ~ key] %}{% if text %}
+          <label class="option"><input type="radio" name="q{{ q.id }}" value="{{ key }}"> {{ text }}</label>
+          {% endif %}{% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="small text-muted" id="answered">0 of {{ questions|length }} answered</span>
+      <button class="btn btn-brand px-4 py-2">Submit {{ 'test' if assessment.kind != 'mock' else 'quiz' }} <i class="bi bi-send"></i></button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const form = document.getElementById("quizForm");
+  if (form) {
+    const total = {{ questions|length }};
+    const counter = document.getElementById("answered");
+    form.addEventListener("change", () => {
+      const done = new Set([...form.querySelectorAll("input:checked")].map(i => i.name)).size;
+      counter.textContent = done + " of " + total + " answered";
+    });
+    form.addEventListener("submit", e => {
+      const done = new Set([...form.querySelectorAll("input:checked")].map(i => i.name)).size;
+      if (!form.dataset.timeUp && done < total && !confirm((total - done) + " question(s) unanswered. Submit anyway?")) e.preventDefault();
+    });
+    {% if assessment.time_limit and questions %}
+    // countdown timer: submits automatically when time is up
+    let seconds = {{ assessment.time_limit }} * 60;
+    const label = document.getElementById("timeLeft");
+    const tick = setInterval(() => {
+      seconds--;
+      label.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+      if (seconds <= 60) document.getElementById("timer").classList.add("ending");
+      if (seconds <= 0) { clearInterval(tick); form.dataset.timeUp = "1"; form.submit(); }
+    }, 1000);
+    {% endif %}
+  }
+</script>
+{% endblock %}

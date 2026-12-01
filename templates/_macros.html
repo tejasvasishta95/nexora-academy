@@ -1,0 +1,41 @@
+{# Small reusable pieces of HTML #}
+
+{% macro avatar(user, size='') -%}
+  <span class="avatar {{ size }}" style="background: linear-gradient(135deg, {{ user.id|avatar_color }}, #06b6d4)">{{ user.name|initials }}</span>
+{%- endmacro %}
+
+{% macro pill(status) -%}
+  <span class="pill pill-{{ status|replace(' ', '-') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro progress(percent) -%}
+  <div class="progress"><div class="progress-bar" style="width: {{ percent }}%"></div></div>
+{%- endmacro %}
+
+{% macro due_label(e) -%}
+  {% set d = e.due_date|days_left %}
+  {% if e.status == 'Completed' %}<span class="text-success small"><i class="bi bi-check-circle-fill"></i> Done {{ e.completed_on|nice_date }}</span>
+  {% elif d is none %}<span class="text-muted small">Self-paced</span>
+  {% elif d < 0 %}<span class="text-danger small fw-600"><i class="bi bi-exclamation-circle-fill"></i> {{ -d }} days overdue</span>
+  {% elif d <= 7 %}<span class="text-warning small fw-600"><i class="bi bi-clock-fill"></i> Due in {{ d }} days</span>
+  {% else %}<span class="text-muted small"><i class="bi bi-calendar3"></i> Due {{ e.due_date|nice_date }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro course_card(c) -%}
+  <a class="card-x course-card" href="{{ url_for('course_detail', course_id=c.id) }}">
+    <div class="cover" style="background-image: url('{{ url_for('static', filename='img/courses/' ~ c.cover) }}')">
+      {% if c.is_mandatory %}<span class="chip chip-mand badge-float"><i class="bi bi-shield-fill-check"></i> Mandatory</span>{% endif %}
+    </div>
+    <div class="body">
+      <div><span class="chip chip-cat">{{ c.category }}</span></div>
+      <h6>{{ c.title }}</h6>
+      <div class="intro">{{ c.short_intro }}</div>
+      <div class="meta">
+        {% if c.lesson_count is defined %}<span><i class="bi bi-play-circle"></i> {{ c.lesson_count }} lessons</span>
+        <span><i class="bi bi-clock"></i> {{ c.minutes }} min</span>
+        <span><i class="bi bi-people"></i> {{ c.learners }}</span>{% endif %}
+        {% if c.is_enrolled %}<span class="ms-auto text-success fw-600"><i class="bi bi-check2-circle"></i> Enrolled</span>{% endif %}
+      </div>
+    </div>
+  </a>
+{%- endmacro %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Certificate · {{ cert.title }}{% endblock %}
+{% block heading %}Certificate{% endblock %}
+{% block content %}
+<div class="cert-wrap">
+  <div class="d-flex justify-content-end gap-2 mb-4 no-print">
+    <a class="btn btn-soft" href="{{ url_for('my_certificates') }}"><i class="bi bi-arrow-left"></i> Back</a>
+    <button class="btn btn-brand" onclick="window.print()"><i class="bi bi-printer"></i> Print / Save as PDF</button>
+  </div>
+  <div class="cert">
+    <div class="d-flex align-items-center justify-content-center gap-2 mb-4">
+      <img src="{{ url_for('static', filename='img/logo.png') }}" width="40" height="40" style="border-radius:10px" alt="">
+      <b class="fs-5">Nexora Academy</b>
+    </div>
+    <div class="small-caps" style="letter-spacing:.3em">Certificate of Completion</div>
+    <div class="cert-title mt-2">This certifies that</div>
+    <div class="name">{{ cert.name }}</div>
+    <p class="text-muted mt-3 mb-1">has successfully completed the course</p>
+    <h3 class="fw-bold" style="color:#1e1b4b">{{ cert.title }}</h3>
+    <p class="text-muted">with all lessons and the final assessment, on {{ cert.issued_on|nice_date }}.</p>
+    <div class="d-flex justify-content-between align-items-end mt-5 px-md-5">
+      <div class="sign text-start"><div style="font-family:'Playfair Display',serif;font-size:1.3rem">{{ cert.instructor }}</div>{{ cert.instructor_title }}</div>
+      <div class="seal"><i class="bi bi-award-fill"></i></div>
+      <div class="sign text-end"><div style="font-family:'Playfair Display',serif;font-size:1.3rem">{{ signer.name }}</div>{{ signer.designation }}, Nexora Technologies</div>
+    </div>
+    <div class="small text-muted mt-4">Certificate ID: {{ cert.cert_no }}</div>
+  </div>
+</div>
+{% endblock %}

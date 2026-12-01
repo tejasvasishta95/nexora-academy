@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Learners{% endblock %}
+{% block heading %}Learners{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <input class="form-control" style="max-width:320px" placeholder="Filter by name or department…" oninput="filterRows(this.value)">
+  <span class="ms-auto small text-muted">{{ users|length }} people</span>
+</div>
+<div class="card-x overflow-hidden">
+  <table class="table-x" id="learnerTable">
+    <thead><tr><th>Name</th><th>Department</th><th>Role</th><th>Assigned</th><th>Completed</th><th style="width:22%">Avg. progress</th><th>Overdue</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}{% set s = summary[u.id] %}
+      <tr>
+        <td><div class="d-flex align-items-center gap-2">{{ avatar(u, 'sm') }}<div><b>{{ u.name }}</b><div class="small text-muted">{{ u.designation }}</div></div></div></td>
+        <td>{{ u.department }}</td>
+        <td><span class="chip chip-cat text-capitalize">{{ u.role }}</span></td>
+        <td>{{ s.assigned }}</td><td>{{ s.completed }}</td>
+        <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ s.percent }}%"></div></div><span class="small fw-600">{{ s.percent }}%</span></div></td>
+        <td>{% if s.overdue %}<span class="pill pill-Overdue">{{ s.overdue }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td>
+        <td><a class="btn btn-soft btn-sm" href="{{ url_for('learner_detail', user_id=u.id) }}">View</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  function filterRows(text) {
+    text = text.toLowerCase();
+    document.querySelectorAll("#learnerTable tbody tr").forEach(tr => {
+      tr.style.display = tr.innerText.toLowerCase().includes(text) ? "" : "none";
+    });
+  }
+</script>
+{% endblock %}

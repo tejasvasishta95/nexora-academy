@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pill, due_label %}
+{% block title %}Analytics{% endblock %}
+{% block heading %}Training Analytics {% if me.role == 'manager' %}<span class="chip chip-cat ms-2">{{ me.department }} team</span>{% endif %}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  {% for label, value, icon, tint in [
+      ('People', kpis.people, 'bi-people', 'tint-indigo'),
+      ('Avg. test score', kpis.avg_score|int ~ '%', 'bi-clipboard-check', 'tint-cyan'),
+      ('Completion rate', kpis.completion ~ '%', 'bi-graph-up-arrow', 'tint-green'),
+      ('Compliance rate', kpis.compliance ~ '%', 'bi-shield-check', 'tint-pink'),
+      ('Overdue', kpis.overdue, 'bi-exclamation-triangle', 'tint-red'),
+      ('Certificates', kpis.certificates, 'bi-award', 'tint-amber')] %}
+  <div class="col-6 col-lg-4 col-xxl-2">
+    <div class="card-x stat"><div class="icon {{ tint }}"><i class="bi {{ icon }}"></i></div>
+      <div><div class="num">{{ value }}</div><div class="lbl">{{ label }}</div></div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="card-x h-100">
+      <div class="card-head"><h5>Completion rate by course</h5><span class="small text-muted">% of enrolled learners who finished</span></div>
+      <div class="card-body-x"><canvas id="courseChart" height="120"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-x h-100">
+      <div class="card-head"><h5>Enrolment status</h5></div>
+      <div class="card-body-x"><canvas id="statusChart" height="220"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card-x mb-4">
+      <div class="card-head"><h5>Courses completed per week</h5></div>
+      <div class="card-body-x"><canvas id="trendChart" height="110"></canvas></div>
+    </div>
+    <div class="card-x overflow-hidden">
+      <div class="card-head pb-3"><h5>By department</h5></div>
+      <table class="table-x">
+        <thead><tr><th>Department</th><th>Assigned</th><th>Completed</th><th style="width:35%">Completion</th><th>Overdue</th></tr></thead>
+        <tbody>
+        {% for name, d in depts.items() %}{% set pct = (100 * d.done / d.total)|round|int %}
+          <tr><td class="fw-600">{{ name }}</td><td>{{ d.total }}</td><td>{{ d.done }}</td>
+            <td><div class="d-flex align-items-center gap-2"><div class="progress flex-grow-1"><div class="progress-bar" style="width:{{ pct }}%"></div></div><span class="small fw-600">{{ pct }}%</span></div></td>
+            <td>{% if d.overdue %}<span class="pill pill-Overdue">{{ d.overdue }}</span>{% else %}<span class="text-muted">0</span>{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-x mb-4">
+      <div class="card-head"><h5><i class="bi bi-exclamation-octagon text-danger"></i> Overdue training</h5><a class="small fw-600" href="{{ url_for('compliance', filter='overdue') }}">See all</a></div>
+      <div class="card-body-x">
+        {% for r in overdue %}
+        <div class="list-row">
+          <span class="avatar sm" style="background:linear-gradient(135deg, {{ r.user_id|avatar_color }}, #06b6d4)">{{ r.user_name|initials }}</span>
+          <div class="flex-grow-1 small"><b>{{ r.user_name }}</b> <span class="text-muted">· {{ r.department }}</span><div class="text-muted">{{ r.title }}</div></div>
+          <div class="text-end">{{ due_label(r) }}</div>
+        </div>
+        {% else %}<div class="text-muted small">No overdue training 🎉</div>{% endfor %}
+      </div>
+    </div>
+    {% if me.role == 'admin' %}
+    <div class="card-x">
+      <div class="card-head"><h5><i class="bi bi-megaphone"></i> Post an announcement</h5></div>
+      <form class="card-body-x" method="post" action="{{ url_for('add_announcement') }}">
+        <input class="form-control mb-2" name="title" placeholder="Title" required>
+        <textarea class="form-control mb-3" name="body" rows="3" placeholder="Message for all employees" required></textarea>
+        <button class="btn btn-brand w-100">Post</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chart.umd.js') }}"></script>
+<script>
+  Chart.defaults.font.family = "Inter, sans-serif";
+  Chart.defaults.color = "#64748b";
+  const course = {{ course_chart|tojson }};
+  const status = {{ status_chart|tojson }};
+  const trend = {{ trend_chart|tojson }};
+
+  new Chart(document.getElementById("courseChart"), {
+    type: "bar",
+    data: { labels: course.labels, datasets: [{ data: course.values, borderRadius: 8, maxBarThickness: 42,
+      backgroundColor: ["#6366F1", "#EC4899", "#14B8A6", "#8B5CF6", "#F59E0B", "#F97316", "#10B981", "#0EA5E9"] }] },
+    options: { plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" }, grid: { color: "#eef1f7" } },
+                x: { grid: { display: false }, ticks: { callback: function (v) { const l = this.getLabelForValue(v); return l.length > 18 ? l.slice(0, 16) + "…" : l; } } } } }
+  });
+
+  new Chart(document.getElementById("statusChart"), {
+    type: "doughnut",
+    data: { labels: status.labels, datasets: [{ data: status.values, borderWidth: 0,
+      backgroundColor: ["#10B981", "#6366F1", "#CBD5E1", "#EF4444"] }] },
+    options: { cutout: "68%", plugins: { legend: { position: "bottom", labels: { usePointStyle: true, padding: 16 } } } }
+  });
+
+  const ctx = document.getElementById("trendChart").getContext("2d");
+  const grad = ctx.createLinearGradient(0, 0, 0, 220);
+  grad.addColorStop(0, "rgba(99,102,241,.35)"); grad.addColorStop(1, "rgba(99,102,241,0)");
+  new Chart(ctx, {
+    type: "line",
+    data: { labels: trend.labels, datasets: [{ data: trend.values, fill: true, backgroundColor: grad, borderColor: "#6366F1",
+      tension: .4, pointRadius: 4, pointBackgroundColor: "#fff", pointBorderWidth: 2 }] },
+    options: { plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: "#eef1f7" } }, x: { grid: { display: false } } } }
+  });
+</script>
+{% endblock %}
