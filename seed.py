@@ -5,6 +5,7 @@ Run:  python seed.py
 All people and the company are made up. Every demo password is: demo123
 """
 
+import os
 import random
 import sqlite3
 from datetime import date, timedelta
@@ -14,7 +15,8 @@ from werkzeug.security import generate_password_hash
 from assessment_data import ASSESSMENTS
 from course_data import COURSES
 
-DB_FILE = "nexora.db"
+HERE = os.path.dirname(os.path.abspath(__file__))
+DB_FILE = os.path.join(HERE, "nexora.db")
 DOMAIN = "nexora.example.com"
 PASSWORD = generate_password_hash("demo123")
 rng = random.Random(42)
@@ -183,7 +185,7 @@ def add_progress(cur, user_id, course_id, fraction, enrolled_days_ago, has_cert)
 
 def main():
     db = sqlite3.connect(DB_FILE)
-    with open("schema.sql") as f:
+    with open(os.path.join(HERE, "schema.sql")) as f:
         db.executescript(f.read())
     cur = db.cursor()
 

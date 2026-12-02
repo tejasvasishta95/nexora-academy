@@ -3,6 +3,7 @@ Nexora Academy - a simple corporate training LMS.
 Built with Flask + SQLite. Run:  python app.py   then open http://127.0.0.1:5000
 """
 
+import os
 import csv
 import io
 import sqlite3
@@ -15,7 +16,7 @@ from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 app.secret_key = "nexora-academy-demo-key"   # change this for a real deployment
-DB_FILE = "nexora.db"
+DB_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "nexora.db")
 
 
 # ------------------------------------------------------------------ database helpers
